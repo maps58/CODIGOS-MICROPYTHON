@@ -1,0 +1,68 @@
+from time import sleep
+from machine import ADC, I2C, Pin
+from i2c_lcd import I2cLcd
+
+# Funcion decimal a hexadecimal
+def decimal_hexadecimal(numero):
+
+    digitos = "0123456789ABCDEF"
+    hexadecimal = ""
+
+    if numero == 0:
+        return "000"
+
+    while numero > 0:
+
+        residuo = numero % 16
+
+        hexadecimal = digitos[residuo] + hexadecimal
+
+        numero = numero // 16
+
+    while len(hexadecimal) < 3:
+        hexadecimal = "0" + hexadecimal
+
+    return hexadecimal
+
+
+# Configuracion ADC
+adc = ADC(Pin(34))
+adc.atten(ADC.ATTN_11DB)
+adc.width(ADC.WIDTH_12BIT)
+
+# Configuracion LCD
+i2c = I2C(0, scl=Pin(22), sda=Pin(21), freq=400000)
+lcd = I2cLcd(i2c, 0x27, 2, 16)
+
+while True:
+
+    # Leer ADC
+    raw = adc.read()
+
+    # Convertir a voltaje
+    voltaje = (raw / 4095) * 3.3
+
+    # Convertir a hexadecimal
+    hexadecimal = decimal_hexadecimal(raw)
+
+    # Mostrar decimal y voltaje
+    lcd.clear()
+
+    lcd.move_to(0, 0)
+    lcd.putstr("ADC: {}".format(raw))
+
+    lcd.move_to(0, 1)
+    lcd.putstr("Volt: {:.2f} V".format(voltaje))
+
+    sleep(2)
+
+    # Mostrar hexadecimal
+    lcd.clear()
+
+    lcd.move_to(0, 0)
+    lcd.putstr("ADC HEXADECIMAL")
+
+    lcd.move_to(0, 1)
+    lcd.putstr("0x" + hexadecimal)
+
+    sleep(2)
